@@ -44,7 +44,6 @@ button.blue{background:#3a86ff;box-shadow:0 5px 0 #2559b3}
 button.grey{background:#8d99ae;box-shadow:0 5px 0 #5c677d}
 button:disabled{opacity:.5}
 button[hidden]{display:none!important}
-#weiter1,#weiter2{background:#3fa34d;box-shadow:0 5px 0 #2a7a36}
 .stempel{display:inline-block;white-space:nowrap;font-size:26px;font-weight:900;color:#e63946;border:5px solid #e63946;border-radius:12px;padding:2px 14px;transform:rotate(-6deg);margin:4px 0 8px;letter-spacing:.04em}
 .gross{font-size:19px;font-weight:900}
 input{width:100%;box-sizing:border-box;padding:10px 14px;border-radius:14px;border:3px solid #d5dbe7;font:inherit;font-size:17px;font-weight:700;margin-top:10px;text-align:center;-webkit-user-select:text;user-select:text}
@@ -88,7 +87,6 @@ li .s{font-weight:900;font-size:18px}
   <p class="sub">Tippe links oder rechts – je nachdem, wo die <b>nächste Stufe</b> ist.<br>Steht der <b>Chef</b> drauf: andere Seite!</p>
   <p class="sub">⏱ Schnell sein – die Deadline läuft.</p>
   <p class="sub" id="rekord"></p>
-  <button class="big" id="weiter1" hidden></button>
   <button class="big" id="start">Bewerbung abschicken ▶</button>
   <button class="big blue" id="menuboard">🏆 Bestenliste</button>
 </div></div>
@@ -101,7 +99,6 @@ li .s{font-weight:900;font-size:18px}
   <input id="name" maxlength="16" placeholder="Dein Name" autocomplete="off" autocapitalize="words">
   <button class="big blue" id="senden">🏆 In Bestenliste eintragen</button>
   <div class="msg" id="msg"></div>
-  <button class="big" id="weiter2" hidden></button>
   <button class="big" id="nochmal">Neu bewerben ↻</button>
   <button class="big grey" id="overboard">Bestenliste ansehen</button>
 </div></div>
@@ -159,6 +156,7 @@ const TH = [0]; for (let i = 1; i < JOBS.length; i++) TH[i] = TH[i - 1] + 15;   
 const jobIdx = f => { let i = 0; while (i + 1 < JOBS.length && TH[i + 1] <= f) i++; return i; };
 
 const REFILL = 0.12;
+const PAUSE = 30, istPause = f => f > 0 && f % PAUSE === 0;   // Pause-Plattform: Deadline steht still
 const drain = f => 0.18 + 0.24 * (1 - Math.exp(-f / 80));   // flacht ab: höchstens ~3,5 Tipps pro Sekunde nötig
 const STEP_A = Math.PI / 2, R_TOWER = 0.72, R_STEP = 1.6, FH = 1.5;
 const $ = id => document.getElementById(id);
@@ -349,16 +347,18 @@ function skyAt(f) {
 const stepGeo = new RoundedBoxGeometry(1.3, .3, 1.5, 3, .09);
 const cushGeo = new RoundedBoxGeometry(1.18, .1, 1.38, 3, .05);
 const baseM = L(0xfff6e6), trimM = L(0xf0c987);
+const pauseM = L(0xffc93c);
 const CUSH = [0xff8fa3, 0x7bdff2, 0xffd166, 0x95d5b2, 0xcdb4db, 0xf7a072].map(c => L(c));
 const decoM = { pot: L(0xd4703a), leaf: L(0x3fa34d), mon: L(0x2b2d42), scr: new THREE.MeshBasicMaterial({ color: 0x7fd3ff }), cup: L(0xffffff), cof: L(0x333333) };
 function stepMesh(a, f, seed) {
   const g = new THREE.Group();
   const s = new THREE.Mesh(stepGeo, baseM); s.castShadow = true; s.receiveShadow = true;
   s.position.set(0, -.19, R_TOWER + .73); g.add(s);
-  const k = new THREE.Mesh(cushGeo, CUSH[Math.floor(f / 8) % CUSH.length]); k.receiveShadow = true; k.position.set(0, -.02, R_TOWER + .74); g.add(k);
+  const k = new THREE.Mesh(cushGeo, istPause(f) ? pauseM : CUSH[Math.floor(f / 8) % CUSH.length]); k.receiveShadow = true; k.position.set(0, -.02, R_TOWER + .74); g.add(k);
   const br = new THREE.Mesh(bgeo(.5, .35, .12), trimM); br.position.set(0, -.45, R_TOWER + .1); br.castShadow = true; g.add(br);
   const t = Math.floor(rnd(seed) * 6), z = R_TOWER + .2, x = (rnd(seed + 3) < .5 ? -1 : 1) * .38;
-  if (t === 0) { g.add(box(.26, .26, .26, decoM.pot, x, .13, z)); const l = new THREE.Mesh(sphereGeo, decoM.leaf); l.scale.set(.24, .3, .24); l.position.set(x, .4, z); l.castShadow = true; g.add(l); }
+  if (istPause(f)) { g.add(box(.26, .34, .24, decoM.cof, x, .17, z)); g.add(box(.1, .1, .1, decoM.cup, x + .2, .05, z + .1)); g.add(box(.05, .5, .05, trimM, -x, .25, z)); g.add(box(.34, .2, .04, pauseM, -x, .55, z + .02)); }
+  else if (t === 0) { g.add(box(.26, .26, .26, decoM.pot, x, .13, z)); const l = new THREE.Mesh(sphereGeo, decoM.leaf); l.scale.set(.24, .3, .24); l.position.set(x, .4, z); l.castShadow = true; g.add(l); }
   else if (t === 1) { g.add(box(.42, .3, .06, decoM.mon, x, .3, z)); g.add(box(.36, .24, .02, decoM.scr, x, .3, z + .035, false)); g.add(box(.06, .16, .06, decoM.mon, x, .08, z - .02)); }
   else if (t === 2) { g.add(box(.26, .34, .24, decoM.cof, x, .17, z)); g.add(box(.1, .1, .1, decoM.cup, x + .2, .05, z + .1)); }
   g.rotation.y = a * STEP_A; g.position.y = f * FH;
@@ -504,7 +504,7 @@ function puff(p, n, col = 0xffffff) {
 let st = 'menu', floor = 0, path, bar = 1, started = false, t0 = 0, runMs = 0, cause = '', sent = false;
 let hop = null, fall = null, landT = 0, shake = 0, menuT = 0;
 let best = +localStorage.getItem('tim3d_best') || 0;
-let cp = +localStorage.getItem('tim3d_cp') || 0, startF = 0;   // Speicherpunkt: Beginn des besten erreichten Jobs
+let startF = 0; localStorage.removeItem('tim3d_cp');   // Speicherpunkte gibt es nicht mehr (Leos Wunsch)
 const steps = new Map(); const bosses = new Map();
 
 function gen(n) {
@@ -514,7 +514,7 @@ function gen(n) {
     let s = Math.random() < .55 ? (prev.s || 1) : -(prev.s || 1);
     if (run >= 6) s = -prev.s;
     let boss = null;
-    if (i >= 6 && !prev.boss && Math.random() < Math.min(.25, .12 + i * .0012)) boss = prev.a - s;
+    if (i >= 6 && !prev.boss && !istPause(i) && !istPause(i - 1) && Math.random() < Math.min(.25, .12 + i * .0012)) boss = prev.a - s;
     path.push({ a: prev.a + s, s, boss });
   }
   return path[n];
@@ -597,7 +597,7 @@ function press(s) {
     finishHop();
     const old = jobIdx(floor);
     hop = { a0: cur.a, f0: floor, a1: nxt.a, f1: nf, t: 0, dur: .12 };
-    floor = nf; bar = Math.min(1, bar + REFILL);
+    floor = nf; bar = istPause(floor) ? 1 : Math.min(1, bar + REFILL);
     sfx.hop(floor);
     if (jobIdx(floor) > old) promote();
     updHud();
@@ -612,7 +612,6 @@ function finishHop() { if (hop) { tim.position.copy(posAt(hop.a1, hop.f1)); tim.
 function promote() {
   const j = jobIdx(floor);
   dressTim(tim, JOBS[j]);
-  if (TH[j] > cp) { cp = TH[j]; localStorage.setItem('tim3d_cp', cp); }
   $('promojob').textContent = 'Tim ist jetzt ' + JOBS[j].n;
   if (JOBSPRUCH[JOBS[j].n]) timSagt(JOBSPRUCH[JOBS[j].n]);   // nur bei besonderen Jobs
   const p = $('promo'); p.classList.remove('on'); void p.offsetWidth; p.classList.add('on');
@@ -679,7 +678,6 @@ function gameOver() {
   $('name').value = localStorage.getItem('tim_name') || '';
   $('msg').textContent = ''; $('msg').className = 'msg';
   const ok = floor >= 1; $('senden').disabled = !ok; $('senden').style.display = ok ? '' : 'none'; $('name').style.display = ok ? '' : 'none';
-  weiterKnoepfe();
   show('over', true);
 }
 
@@ -688,7 +686,7 @@ function updHud(force) {
   if (floor === hudF && !force) return; hudF = floor;
   const j = jobIdx(floor);
   $('etage').textContent = floor; $('job').textContent = JOBS[j].n;
-  $('next').textContent = j + 1 < JOBS.length ? `Nächster Job: ${JOBS[j + 1].n} · noch ${TH[j + 1] - floor}` : 'Ganz oben angekommen! 👑';
+  $('next').textContent = istPause(floor) ? '☕ Kaffeepause – die Deadline steht still' : j + 1 < JOBS.length ? `Nächster Job: ${JOBS[j + 1].n} · noch ${TH[j + 1] - floor}` : 'Ganz oben angekommen! 👑';
 }
 
 // ===== Eingabe =====
@@ -698,18 +696,9 @@ addEventListener('keydown', e => {
   if (e.repeat) return;
   if (e.key === 'ArrowLeft' || e.key === 'a') press(-1);
   else if (e.key === 'ArrowRight' || e.key === 'd') press(1);
-  else if ((e.key === ' ' || e.key === 'Enter') && st === 'menu') start(cp);
+  else if ((e.key === ' ' || e.key === 'Enter') && st === 'menu') start(0);
 });
 $('start').onclick = () => start(0); $('nochmal').onclick = () => start(0);
-function weiterKnoepfe() {
-  for (const id of ['weiter1', 'weiter2']) {
-    const b = $(id); b.hidden = cp < 1; b.textContent = `💾 Weiter als ${JOBS[jobIdx(cp)].n} (Etage ${cp})`; b.onclick = () => start(cp);
-  }
-  $('start').textContent = cp ? 'Von vorn bewerben ▶' : 'Bewerbung abschicken ▶';
-  $('start').className = cp ? 'big grey' : 'big'; $('nochmal').className = cp ? 'big grey' : 'big';
-  $('nochmal').textContent = cp ? 'Von vorn ↻' : 'Neu bewerben ↻';
-}
-weiterKnoepfe();
 
 // ===== Kamera =====
 const camPos = new THREE.Vector3(0, 4, 14), camLook = new THREE.Vector3(0, 2, 0), tp = new THREE.Vector3(), tl = new THREE.Vector3();
@@ -736,7 +725,7 @@ function loop() {
       if (hop.t >= 1) { const wasBoss = hop.boss; hop = null; tim.scale.set(1.1, .86, 1.1); if (!wasBoss) puff(tim.position, 3); }
     }
     tim.scale.lerp(tmp.set(1, 1, 1), Math.min(1, dt * 14));
-    if (st === 'play' && started) { bar -= drain(floor) * dt; if (bar <= 0) { bar = 0; failTime(); } }
+    if (st === 'play' && started && !istPause(floor)) { bar -= drain(floor) * dt; if (bar <= 0) { bar = 0; failTime(); } }
     if (st === 'bump') {
       landT += dt;
       const bg = bosses.get(floor + 1);
@@ -811,7 +800,7 @@ function loop() {
 
   // HUD-Balken
   const bw = Math.round(bar * 100);
-  if (bw !== hudBar) { hudBar = bw; const f = $('barfill'); f.style.width = bw + '%'; f.style.background = bar < .25 ? '#e63946' : bar < .5 ? '#ffca3a' : '#4cd964'; }
+  if (bw !== hudBar) { hudBar = bw; const f = $('barfill'); f.style.width = bw + '%'; f.style.background = istPause(floor) && st === 'play' ? '#7bdff2' : bar < .25 ? '#e63946' : bar < .5 ? '#ffca3a' : '#4cd964'; }
 
   renderer.render(scene, camera);
   requestAnimationFrame(loop);
