@@ -43,6 +43,8 @@ button.big:active{transform:translateY(3px);box-shadow:0 2px 0 #c8601e}
 button.blue{background:#3a86ff;box-shadow:0 5px 0 #2559b3}
 button.grey{background:#8d99ae;box-shadow:0 5px 0 #5c677d}
 button:disabled{opacity:.5}
+button[hidden]{display:none!important}
+#weiter1,#weiter2{background:#3fa34d;box-shadow:0 5px 0 #2a7a36}
 .stempel{display:inline-block;white-space:nowrap;font-size:26px;font-weight:900;color:#e63946;border:5px solid #e63946;border-radius:12px;padding:2px 14px;transform:rotate(-6deg);margin:4px 0 8px;letter-spacing:.04em}
 .gross{font-size:19px;font-weight:900}
 input{width:100%;box-sizing:border-box;padding:10px 14px;border-radius:14px;border:3px solid #d5dbe7;font:inherit;font-size:17px;font-weight:700;margin-top:10px;text-align:center;-webkit-user-select:text;user-select:text}
@@ -86,6 +88,7 @@ li .s{font-weight:900;font-size:18px}
   <p class="sub">Tippe links oder rechts – je nachdem, wo die <b>nächste Stufe</b> ist.<br>Steht der <b>Chef</b> drauf: andere Seite!</p>
   <p class="sub">⏱ Schnell sein – die Deadline läuft.</p>
   <p class="sub" id="rekord"></p>
+  <button class="big" id="weiter1" hidden></button>
   <button class="big" id="start">Bewerbung abschicken ▶</button>
   <button class="big blue" id="menuboard">🏆 Bestenliste</button>
 </div></div>
@@ -98,6 +101,7 @@ li .s{font-weight:900;font-size:18px}
   <input id="name" maxlength="16" placeholder="Dein Name" autocomplete="off" autocapitalize="words">
   <button class="big blue" id="senden">🏆 In Bestenliste eintragen</button>
   <div class="msg" id="msg"></div>
+  <button class="big" id="weiter2" hidden></button>
   <button class="big" id="nochmal">Neu bewerben ↻</button>
   <button class="big grey" id="overboard">Bestenliste ansehen</button>
 </div></div>
@@ -151,11 +155,11 @@ const JOBS = [
   { n: 'Chef vom Mars', c: 0xd8572a, hat: 'space', tie: true },
   { n: 'Herrscher der Galaxie', c: 0x6a4c93, hat: 'crown', chain: true },
 ];
-const TH = [0]; for (let i = 1; i < JOBS.length; i++) TH[i] = TH[i - 1] + 4 + Math.floor((i - 1) / 4);
+const TH = [0]; for (let i = 1; i < JOBS.length; i++) TH[i] = TH[i - 1] + 4 + Math.floor((i - 1) / 10);   // alle 4–6 Etagen ein neuer Job
 const jobIdx = f => { let i = 0; while (i + 1 < JOBS.length && TH[i + 1] <= f) i++; return i; };
 
 const REFILL = 0.12;
-const drain = f => 0.2 + 0.4 * (1 - Math.exp(-f / 60));   // flacht ab: höchstens ~5 Tipps pro Sekunde nötig
+const drain = f => 0.18 + 0.24 * (1 - Math.exp(-f / 80));   // flacht ab: höchstens ~3,5 Tipps pro Sekunde nötig
 const STEP_A = Math.PI / 2, R_TOWER = 0.72, R_STEP = 1.6, FH = 1.5;
 const $ = id => document.getElementById(id);
 const rnd = i => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
@@ -242,11 +246,11 @@ const cloudMat = new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x8c
 const sphereGeo = new THREE.SphereGeometry(1, 12, 10);
 function makeChunk(c) {
   const g = new THREE.Group();
-  const mat = c < 3 ? towerMats[0] : c < 7 ? towerMats[1] : towerMats[2];
+  const mat = c < 2 ? towerMats[0] : c * 20 < TH[23] ? towerMats[1] : towerMats[2];
   const m = new THREE.Mesh(towerGeo, mat); m.position.y = (c * 20 + 10) * FH; m.receiveShadow = true; g.add(m);
   for (let k = 0; k < 4; k++) { const r = new THREE.Mesh(capGeo, capMat); r.position.y = (c * 20 + k * 5) * FH; r.receiveShadow = true; g.add(r); }
   const wolken = new THREE.Group();
-  if (c < 8) for (let k = 0; k < 5; k++) {
+  if (c * 20 < TH[24]) for (let k = 0; k < 5; k++) {
     const cl = new THREE.Group(), seed = c * 10 + k, a = rnd(seed) * Math.PI * 2, r = 20 + rnd(seed + 1) * 22;
     const n = 5 + Math.floor(rnd(seed + 4) * 3);
     for (let j = 0; j < n; j++) { const s = new THREE.Mesh(sphereGeo, cloudMat); const sz = 1.2 + Math.sin(j / (n - 1) * Math.PI) * 1.3 + rnd(seed + j * 3) * .5; s.scale.set(sz, sz * .7, sz); s.position.set((j - (n - 1) / 2) * 1.4, Math.sin(j / (n - 1) * Math.PI) * .7, (rnd(seed + j + 9) - .5) * 1.2); cl.add(s); }
@@ -331,7 +335,7 @@ const starMat = new THREE.PointsMaterial({ color: 0xffffff, size: .7, transparen
 const stars = new THREE.Points(starGeo, starMat); scene.add(stars);
 const mars = new THREE.Mesh(new THREE.SphereGeometry(7, 24, 18), new THREE.MeshBasicMaterial({ color: 0xd8572a, fog: false, transparent: true, opacity: 0 }));
 scene.add(mars);
-const SKY = [[0, 0x3d9bff, 0xd4f0ff], [105, 0x3d9bff, 0xd4f0ff], [130, 0x5a6fd6, 0xffb38a], [150, 0x2a1f5c, 0xc0609a], [168, 0x02020f, 0x1b1440]];
+const SKY = [[0, 0x3d9bff, 0xd4f0ff], [TH[19], 0x3d9bff, 0xd4f0ff], [TH[22], 0x5a6fd6, 0xffb38a], [TH[24], 0x2a1f5c, 0xc0609a], [TH[25], 0x02020f, 0x1b1440]];
 const skyTop = new THREE.Color();
 const skyCol = new THREE.Color(), ca = new THREE.Color(), cb = new THREE.Color();
 function skyAt(f) {
@@ -500,6 +504,7 @@ function puff(p, n, col = 0xffffff) {
 let st = 'menu', floor = 0, path, bar = 1, started = false, t0 = 0, runMs = 0, cause = '', sent = false;
 let hop = null, fall = null, landT = 0, shake = 0, menuT = 0;
 let best = +localStorage.getItem('tim3d_best') || 0;
+let cp = +localStorage.getItem('tim3d_cp') || 0, startF = 0;   // Speicherpunkt: Beginn des besten erreichten Jobs
 const steps = new Map(); const bosses = new Map();
 
 function gen(n) {
@@ -509,7 +514,7 @@ function gen(n) {
     let s = Math.random() < .55 ? (prev.s || 1) : -(prev.s || 1);
     if (run >= 6) s = -prev.s;
     let boss = null;
-    if (i >= 6 && !prev.boss && Math.random() < Math.min(.33, .14 + i * .0015)) boss = prev.a - s;
+    if (i >= 6 && !prev.boss && Math.random() < Math.min(.25, .12 + i * .0012)) boss = prev.a - s;
     path.push({ a: prev.a + s, s, boss });
   }
   return path[n];
@@ -537,15 +542,16 @@ function clearWorld() {
   for (const g of bosses.values()) scene.remove(g); bosses.clear();
 }
 
-function reset() {
+function reset(von = 0) {
   clearWorld();
-  path = [{ a: 0, s: 0, boss: null }];
-  floor = 0; curA = 0; camAng = 0; bar = 1; started = false; cause = ''; sent = false; hop = null; fall = null; landT = 0;
-  tim.position.copy(posAt(0, 0)); tim.rotation.set(0, 0, 0); tim.userData.body.rotation.set(0, 0, 0); tim.userData.body.position.set(0, 0, 0);
+  path = [{ a: 0, s: 0, boss: null }]; gen(von);
+  if (path[von].boss !== null) path[von].boss = null;
+  startF = von; floor = von; curA = path[von].a; camAng = curA; bar = 1; started = false; cause = ''; sent = false; hop = null; fall = null; landT = 0;
+  tim.position.copy(posAt(curA, von)); tim.rotation.set(0, curA * STEP_A, 0); tim.userData.body.rotation.set(0, 0, 0); tim.userData.body.position.set(0, 0, 0);
   tim.userData.eyes.visible = true; tim.userData.ko.visible = false; tim.scale.set(1, 1, 1);
   tim.userData.armL.rotation.set(0, 0, 0); tim.userData.armR.rotation.set(0, 0, 0);
-  dressTim(tim, JOBS[0]); pigeon.visible = false; karton.visible = false; say.visible = false; sayT = 0;
-  syncSteps(0);
+  dressTim(tim, JOBS[jobIdx(von)]); pigeon.visible = false; karton.visible = false; say.visible = false; sayT = 0;
+  syncSteps(von);
 }
 
 // ===== Ton =====
@@ -571,11 +577,11 @@ $('ton').onclick = e => { e.stopPropagation(); mute = !mute; localStorage.setIte
 
 // ===== Ablauf =====
 const show = (id, on) => $(id).classList.toggle('on', on);
-function start() {
-  audio(); reset(); st = 'play';
+function start(von = 0) {
+  audio(); reset(von); st = 'play';
   show('menu', false); show('over', false); show('board', false);
   $('hud').classList.add('on'); $('bl').classList.add('on'); $('br').classList.add('on');
-  updHud(true); timSagt('Los geht’s!', 1.2);
+  updHud(true);
 }
 
 let curA = 0;
@@ -606,8 +612,9 @@ function finishHop() { if (hop) { tim.position.copy(posAt(hop.a1, hop.f1)); tim.
 function promote() {
   const j = jobIdx(floor);
   dressTim(tim, JOBS[j]);
+  if (TH[j] > cp) { cp = TH[j]; localStorage.setItem('tim3d_cp', cp); }
   $('promojob').textContent = 'Tim ist jetzt ' + JOBS[j].n;
-  timSagt(JOBSPRUCH[JOBS[j].n] || SPRUECHE[Math.floor(Math.random() * SPRUECHE.length)]);
+  if (JOBSPRUCH[JOBS[j].n]) timSagt(JOBSPRUCH[JOBS[j].n]);   // nur bei besonderen Jobs
   const p = $('promo'); p.classList.remove('on'); void p.offsetWidth; p.classList.add('on');
   sfx.up();
   const cols = ['#ff595e', '#ffca3a', '#8ac926', '#1982c4', '#6a4c93'];
@@ -672,6 +679,7 @@ function gameOver() {
   $('name').value = localStorage.getItem('tim_name') || '';
   $('msg').textContent = ''; $('msg').className = 'msg';
   const ok = floor >= 1; $('senden').disabled = !ok; $('senden').style.display = ok ? '' : 'none'; $('name').style.display = ok ? '' : 'none';
+  weiterKnoepfe();
   show('over', true);
 }
 
@@ -690,9 +698,18 @@ addEventListener('keydown', e => {
   if (e.repeat) return;
   if (e.key === 'ArrowLeft' || e.key === 'a') press(-1);
   else if (e.key === 'ArrowRight' || e.key === 'd') press(1);
-  else if ((e.key === ' ' || e.key === 'Enter') && st === 'menu') start();
+  else if ((e.key === ' ' || e.key === 'Enter') && st === 'menu') start(cp);
 });
-$('start').onclick = start; $('nochmal').onclick = start;
+$('start').onclick = () => start(0); $('nochmal').onclick = () => start(0);
+function weiterKnoepfe() {
+  for (const id of ['weiter1', 'weiter2']) {
+    const b = $(id); b.hidden = cp < 1; b.textContent = `💾 Weiter als ${JOBS[jobIdx(cp)].n} (Etage ${cp})`; b.onclick = () => start(cp);
+  }
+  $('start').textContent = cp ? 'Von vorn bewerben ▶' : 'Bewerbung abschicken ▶';
+  $('start').className = cp ? 'big grey' : 'big'; $('nochmal').className = cp ? 'big grey' : 'big';
+  $('nochmal').textContent = cp ? 'Von vorn ↻' : 'Neu bewerben ↻';
+}
+weiterKnoepfe();
 
 // ===== Kamera =====
 const camPos = new THREE.Vector3(0, 4, 14), camLook = new THREE.Vector3(0, 2, 0), tp = new THREE.Vector3(), tl = new THREE.Vector3();
@@ -779,9 +796,9 @@ function loop() {
   const hf = Math.max(0, (camPos.y - 4.4) / FH);
   const sc = skyAt(hf); scene.background.copy(sc); scene.fog.color.copy(sc);
   skyU.top.value.copy(skyTop); skyU.bot.value.copy(sc); skyDome.position.copy(camera.position);
-  sunSprite.position.copy(camera.position).addScaledVector(SUN_DIR, 120); sunSprite.material.opacity = Math.max(0, 1 - Math.max(0, hf - 120) / 30);
-  const sa = Math.max(0, Math.min(1, (hf - 140) / 25)); starMat.opacity = sa; stars.visible = sa > 0; stars.position.copy(camera.position);
-  const ma = Math.max(0, Math.min(1, (hf - 155) / 20)); mars.visible = ma > 0;
+  sunSprite.position.copy(camera.position).addScaledVector(SUN_DIR, 120); sunSprite.material.opacity = Math.max(0, 1 - Math.max(0, hf - TH[21]) / (TH[24] - TH[21]));
+  const sa = Math.max(0, Math.min(1, (hf - TH[23]) / (TH[25] - TH[23]))); starMat.opacity = sa; stars.visible = sa > 0; stars.position.copy(camera.position);
+  const ma = Math.max(0, Math.min(1, (hf - TH[24]) / (TH[26] - TH[24]))); mars.visible = ma > 0;
   if (ma > 0) { mars.material.opacity = ma; tmp.set(-.45, .55, -1).normalize().applyQuaternion(camera.quaternion).multiplyScalar(90); mars.position.copy(camera.position).add(tmp); }
   hemi.intensity = 2.3 - sa * .9;
 
@@ -814,13 +831,15 @@ const localList = () => { try { return JSON.parse(localStorage.getItem('tim3d_bo
 async function loadBoard(scope) {
   if (online()) return rpc('karriere_top', { p_scope: scope });
   let l = localList(); if (scope === 'today') l = l.filter(e => e.day === todayBerlin());
-  return l.sort((a, b) => b.score - a.score).slice(0, 50);
+  const bestJe = new Map(); for (const e of l) { const k = e.name.toLowerCase(); if (!bestJe.has(k) || bestJe.get(k).score < e.score) bestJe.set(k, e); }
+  return [...bestJe.values()].sort((a, b) => b.score - a.score).slice(0, 50);
 }
 async function submitScore(name, score, ms) {
-  if (online()) return rpc('karriere_submit', { p_name: name, p_score: score, p_ms: Math.round(ms) });
+  if (online()) return rpc('karriere_submit2', { p_name: name, p_score: score, p_ms: Math.round(ms), p_start: startF });
   const l = localList(); l.push({ name, score, day: todayBerlin() }); l.sort((a, b) => b.score - a.score);
   localStorage.setItem('tim3d_board', JSON.stringify(l.slice(0, 100)));
-  return l.findIndex(e => e.score === score && e.name === name) + 1;
+  const b = Math.max(...l.filter(e => e.name.toLowerCase() === name.toLowerCase()).map(e => e.score));
+  return new Set(l.filter(e => e.score > b).map(e => e.name.toLowerCase())).size + 1;
 }
 $('senden').onclick = async () => {
   if (sent) return;
@@ -829,7 +848,7 @@ $('senden').onclick = async () => {
   if (BAD.test(name)) { msg.className = 'msg err'; msg.textContent = 'Bitte einen anderen Namen nehmen.'; return; }
   localStorage.setItem('tim_name', name);
   $('senden').disabled = true; msg.className = 'msg'; msg.textContent = 'Wird eingetragen …';
-  try { const platz = await submitScore(name, floor, runMs); sent = true; msg.textContent = `Eingetragen! Platz ${platz} ${online() ? 'weltweit' : '(nur dieses Gerät)'} 🎉`; }
+  try { const platz = await submitScore(name, floor, runMs); sent = true; msg.textContent = `Eingetragen! ${name} steht auf Platz ${platz} – es zählt immer dein bester Lauf 🎉`; }
   catch (e) { $('senden').disabled = false; msg.className = 'msg err'; msg.textContent = /rate/.test(e.message) ? 'Kurz warten und nochmal versuchen.' : /name/.test(e.message) ? 'Dieser Name geht nicht.' : 'Hat nicht geklappt – Internet?'; }
 };
 let boardFrom = 'menu', scope = 'today';
