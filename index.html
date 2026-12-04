@@ -157,7 +157,7 @@ const jobIdx = f => { let i = 0; while (i + 1 < JOBS.length && TH[i + 1] <= f) i
 
 const REFILL = 0.12;
 const PAUSE = 30, istPause = f => f > 0 && f % PAUSE === 0;   // Pause-Plattform: Deadline steht still
-const drain = f => 0.18 + 0.24 * (1 - Math.exp(-f / 80));   // flacht ab: höchstens ~3,5 Tipps pro Sekunde nötig
+const drain = f => 0.12 + 0.12 * (1 - Math.exp(-f / 150));   // langsam steigend: 1 → höchstens 2 Tipps/s (Leos Wunsch)
 const STEP_A = Math.PI / 2, R_TOWER = 0.72, R_STEP = 1.6, FH = 1.5;
 const $ = id => document.getElementById(id);
 const rnd = i => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
