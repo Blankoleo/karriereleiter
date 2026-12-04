@@ -155,7 +155,7 @@ const JOBS = [
   { n: 'Chef vom Mars', c: 0xd8572a, hat: 'space', tie: true },
   { n: 'Herrscher der Galaxie', c: 0x6a4c93, hat: 'crown', chain: true },
 ];
-const TH = [0]; for (let i = 1; i < JOBS.length; i++) TH[i] = TH[i - 1] + 4 + Math.floor((i - 1) / 10);   // alle 4–6 Etagen ein neuer Job
+const TH = [0]; for (let i = 1; i < JOBS.length; i++) TH[i] = TH[i - 1] + 15;   // alle 15 Etagen ein neuer Job (Leos Wunsch)
 const jobIdx = f => { let i = 0; while (i + 1 < JOBS.length && TH[i + 1] <= f) i++; return i; };
 
 const REFILL = 0.12;
